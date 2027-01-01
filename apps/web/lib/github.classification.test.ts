@@ -73,6 +73,9 @@ test("CamelCase and bundle names keep working", () => {
   assert.deepEqual(platformsFromAssets(["Win11Debloat.zip"]), ["windows"]);
   assert.deepEqual(platformsFromAssets(["winmerge-2.16.60.2-ARM64-exe.zip"]), ["windows"]);
   assert.deepEqual(platformsFromAssets(["Maccy.app.zip"]), ["macos"]);
+  // The CamelCase prefix is case-sensitive, the archive ending is not.
+  assert.deepEqual(platformsFromAssets(["WinMerge-2.16.60.2-Setup.ZIP"]), ["windows"]);
+  assert.deepEqual(platformsFromAssets(["MacDown.ZIP"]), ["macos"]);
 });
 
 test("Linux APKs are recognised for every architecture and name shape", () => {
@@ -95,6 +98,19 @@ test("symbol archives are junk, like checksums", () => {
   assert.equal(github.pickAsset([symbols, exe], "windows")?.name, exe.name);
   assert.equal(github.pickAsset([symbols], "windows"), undefined);
   assert.equal(github.pickAsset([pdb], "windows"), undefined);
+  const debug = asset("app-windows-debug.zip");
+  assert.equal(github.pickAsset([debug], "windows"), undefined);
+  const provenance = asset("app-windows-provenance.zip");
+  assert.equal(github.pickAsset([provenance], "windows"), undefined);
+  // Names that merely contain those words are real downloads, not junk.
+  for (const [name, id] of [
+    ["symbol-editor-windows.zip", "windows"],
+    ["appdb.exe", "windows"],
+    ["debugger-windows.zip", "windows"],
+    ["Provenance.ipa", "ios"],
+  ] as const) {
+    assert.equal(github.pickAsset([asset(name)], id)?.name, name, name);
+  }
 });
 
 test("isPlatform only accepts real platform ids", () => {

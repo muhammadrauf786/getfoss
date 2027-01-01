@@ -149,7 +149,10 @@ async function search(q: string, perPage: number, page = 1, licensedOnly = true)
   return licensedOnly ? apps.filter(isOpen) : apps;
 }
 
-const JUNK = /(source|src|debug|symbols?|pdb|sha\d*|checksum|attestation|provenance|\.sig|\.asc|\.sbom|\.blockmap|\.yml|\.txt|\.json)/i;
+// Debug/symbol terms only count as a filename qualifier ("-symbols", "-pdb"),
+// and attestation/provenance only as a metadata suffix, so real downloads
+// named "symbol-editor-windows.zip", "appdb.exe" or "Provenance.ipa" survive.
+const JUNK = /(source|src|sha\d*|checksum|\.sig|\.asc|\.sbom|\.blockmap|\.yml|\.txt|\.json)|(?:^|[-._])(?:debug|symbols|pdb)(?=[-._]|$)|[-._](?:attestation|provenance)(?:\.[a-z0-9]+)?$/i;
 
 /** Best release file for a platform (skips checksums, sources, debug builds). */
 export function pickAsset(assets: Asset[], id: PlatformId): Asset | undefined {

@@ -25,6 +25,10 @@ export function assetMatches(id: PlatformId, name: string): boolean {
 const token = (names: string) => String.raw`(?:^|[._-])(?:${names})(?=[._-]|\d|$)`;
 /** Archives every desktop platform ships in, not just .zip for Windows/macOS and .tar.gz for Linux. */
 const ARCHIVE = String.raw`\.(?:zip|7z|tgz|tar(?:\.(?:gz|xz|bz2|zst))?)$`;
+// Same archive endings, case-insensitive, for the CamelCase matchers below:
+// their app-name prefix must stay case-sensitive ("WinMerge", not "winboat"),
+// but "WinMerge-...-Setup.ZIP" is still a Windows archive.
+const ARCHIVE_CI = String.raw`\.(?:[Zz][Ii][Pp]|7[Zz]|[Tt][Gg][Zz]|[Tt][Aa][Rr](?:\.(?:[Gg][Zz]|[Xx][Zz]|[Bb][Zz]2|[Zz][Ss][Tt]))?)$`;
 
 // Android and Alpine share an extension. A Linux/Alpine package names its CPU
 // right after the platform ("linux_amd64", "alpine-arm64"), sometimes with a
@@ -41,13 +45,13 @@ export const PLATFORMS: Record<PlatformId, Platform> = {
     id: "windows", label: "Windows", topics: ["windows-app", "windows"], minStars: 500,
     // ".exe" inside an archive name ("winmerge-...-ARM64-exe.zip") is a Windows build too.
     asset: new RegExp(String.raw`\.(?:exe|msi|msix|msixbundle|appx|appxbundle)$|(?:${token("windows|win|mingw(?:64|32)?")}|${token("exe")}).*${ARCHIVE}`, "i"),
-    assetCamel: new RegExp(String.raw`^Win(?:dow)?(?=[A-Z]).*${ARCHIVE}`),
+    assetCamel: new RegExp(String.raw`^Win(?:dow)?(?=[A-Z]).*${ARCHIVE_CI}`),
   },
   macos: {
     id: "macos", label: "macOS", topics: ["macos-app", "macos"], minStars: 500,
     // A zipped ".app" bundle ("Maccy.app.zip") is a macOS build even with no platform token.
     asset: new RegExp(String.raw`\.(?:dmg|pkg)$|\.app\.(?:zip|7z)$|(?:${token("macos|mac-os|darwin|osx|mac")}).*${ARCHIVE}`, "i"),
-    assetCamel: new RegExp(String.raw`^Mac(?=[A-Z]).*${ARCHIVE}`),
+    assetCamel: new RegExp(String.raw`^Mac(?=[A-Z]).*${ARCHIVE_CI}`),
   },
   linux: {
     id: "linux", label: "Linux", topics: ["linux-app", "linux"], minStars: 500,
